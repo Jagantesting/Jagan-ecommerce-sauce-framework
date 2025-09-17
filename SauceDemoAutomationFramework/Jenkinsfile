@@ -1,0 +1,46 @@
+pipeline {
+    agent any
+
+    tools {
+        maven 'Maven3'   // configure in Jenkins
+        jdk 'Java21'     // configure in Jenkins
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main', url: 'https://github.com/your-username/SauceDemoAutomationFramework.git'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh 'mvn clean compile'
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                sh 'mvn clean test'
+            }
+        }
+
+        stage('Publish Reports') {
+            steps {
+                publishHTML([allowMissing: false, alwaysLinkToLastBuild: true, keepAll: true,
+                    reportDir: 'reports', reportFiles: 'ExtentReport.html', reportName: 'Extent Report'])
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'reports/**, logs/**', fingerprint: true
+        }
+        failure {
+            mail to: 'team@example.com',
+                 subject: "SauceDemo Automation Tests Failed",
+                 body: "Check Jenkins for details."
+        }
+    }
+}
